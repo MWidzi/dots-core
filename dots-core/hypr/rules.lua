@@ -7,7 +7,7 @@ hl.config({
 
 hl.window_rule({
     name = "suppress-maximize-events",
-    match = { 
+    match = {
         class = ".*"
     },
     suppress_event = "maximize"
@@ -37,9 +37,9 @@ hl.window_rule({ match = { class = "Spotify" }, float = true, center = true, siz
 hl.window_rule({ match = { class = "spotify" }, float = true, center = true, size = { "monitor_w*0.6", "monitor_h*0.7" } })
 
 hl.window_rule({ match = { class = "nm-connection-editor" }, float = true })
-hl.window_rule({ match = { class = "nm-connection-editor" }, size = { "monitor_w*0.35", "monitor_h*0.3"} })
+hl.window_rule({ match = { class = "nm-connection-editor" }, size = { "monitor_w*0.35", "monitor_h*0.3" } })
 
-hl.window_rule({ match = { class = "small-floating-kitty" }, float = true, center = true, size = { "monitor_w*0.5", "monitor_h*0.5" } })
+hl.window_rule({ match = { class = "^(floating-updater)$" }, float = true, size = { "monitor_w*0.6", "monitor_h*0.7" }, center = true })
 
 hl.window_rule({ match = { title = "yazi" }, float = true, center = true, size = { "monitor_w*0.6", "monitor_h*0.7" } })
 
