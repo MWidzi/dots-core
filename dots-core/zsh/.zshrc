@@ -133,6 +133,11 @@ _reload_rice_theme() {
     # Force global scope evaluation so typeset in any rice never shadows locally
     eval "$(< ~/.config/zsh/theme.zsh | sed 's/typeset -A/typeset -gA/')"
   fi
+  # Re-apply plugin defaults for any styles not explicitly defined by the rice theme
+  [[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/highlighters/main/main-highlighter.zsh ]] && \
+    source /usr/share/zsh/plugins/zsh-syntax-highlighting/highlighters/main/main-highlighter.zsh 2>/dev/null || true
+  [[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/highlighters/brackets/brackets-highlighter.zsh ]] && \
+    source /usr/share/zsh/plugins/zsh-syntax-highlighting/highlighters/brackets/brackets-highlighter.zsh 2>/dev/null || true
   [[ -f ~/.config/zsh/.p10k.zsh ]] && source ~/.config/zsh/.p10k.zsh
   (( $+functions[p10k] )) && p10k reload 2>/dev/null
   (( $+functions[_p9k_precmd] )) && _p9k_precmd 2>/dev/null

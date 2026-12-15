@@ -46,6 +46,37 @@ fi
 
 echo "==> Switching rice from '${OLD_RICE:-none}' to '$RICE_NAME'..."
 
+is_bar_service() {
+    local cmd="$1"
+    local bin="${cmd%% *}"
+    [[ "$bin" == "waybar" || "$bin" == "qs" || "$cmd" == *"launch.lua"* ]]
+}
+
+kill_bar_services() {
+    pkill -f "launch.lua" 2>/dev/null || true
+    pkill -x "waybar" 2>/dev/null || true
+    pkill -f "waybarCava.sh" 2>/dev/null || true
+    pkill -f "bar_cava_config" 2>/dev/null || true
+    pkill -x "qs" 2>/dev/null || true
+    for _ in {1..20}; do
+        if ! pgrep -f "launch.lua" >/dev/null 2>&1 && \
+           ! pgrep -x "waybar" >/dev/null 2>&1 && \
+           ! pgrep -x "qs" >/dev/null 2>&1; then
+            break
+        fi
+        sleep 0.05
+    done
+    if pgrep -f "launch.lua" >/dev/null 2>&1; then
+        pkill -9 -f "launch.lua" 2>/dev/null || true
+    fi
+    if pgrep -x "waybar" >/dev/null 2>&1; then
+        pkill -9 -x "waybar" 2>/dev/null || true
+    fi
+    if pgrep -x "qs" >/dev/null 2>&1; then
+        pkill -9 -x "qs" 2>/dev/null || true
+    fi
+}
+
 # ------------------------------------------------------------------------------
 # 1. Terminate services exclusive to the previous rice
 # ------------------------------------------------------------------------------
@@ -58,9 +89,9 @@ if [ -n "$OLD_RICE" ] && [ -f "$RICES_DIR/$OLD_RICE/manifest.json" ]; then
         [ -z "$bin" ] && continue
 
         # Do not kill if the target rice runs the exact same service command
-        # (Exception: UI bars like waybar and qs must be restarted to apply the new rice's config)
+        # (Exception: UI bars like waybar, qs, or launch.lua must be restarted to apply the new rice's config)
         is_shared=false
-        if [[ "$bin" != "waybar" && "$bin" != "qs" ]]; then
+        if ! is_bar_service "$item"; then
             for target_item in "${target_services[@]}"; do
                 if [ "$item" = "$target_item" ]; then
                     is_shared=true
@@ -70,17 +101,19 @@ if [ -n "$OLD_RICE" ] && [ -f "$RICES_DIR/$OLD_RICE/manifest.json" ]; then
         fi
 
         if [ "$is_shared" = false ]; then
-            pkill -x "$bin" 2>/dev/null || true
-            if [ "$bin" = "waybar" ]; then
-                pkill -f "waybarCava.sh" 2>/dev/null || true
-                pkill -f "bar_cava_config" 2>/dev/null || true
-            fi
-            for _ in {1..20}; do
-                pgrep -x "$bin" >/dev/null 2>&1 || break
-                sleep 0.05
-            done
-            if pgrep -x "$bin" >/dev/null 2>&1; then
-                pkill -9 -x "$bin" 2>/dev/null || true
+            if is_bar_service "$item"; then
+                kill_bar_services
+                echo "Killed bar service ($item)"
+            else
+                pkill -x "$bin" 2>/dev/null || true
+                for _ in {1..20}; do
+                    pgrep -x "$bin" >/dev/null 2>&1 || break
+                    sleep 0.05
+                done
+                if pgrep -x "$bin" >/dev/null 2>&1; then
+                    pkill -9 -x "$bin" 2>/dev/null || true
+                fi
+                echo "Killed $bin"
             fi
         fi
     done
@@ -287,6 +320,9 @@ fi
 # Spicetify: Link theme files and apply
 if [ -d "$TARGET_RICE_DIR/spicetify" ] && command -v spicetify >/dev/null 2>&1; then
     echo "Applying Spicetify..."
+    if [ -L "$CONFIG_BASE/spicetify" ]; then
+        rm -f "$CONFIG_BASE/spicetify"
+    fi
     if [ -d "$TARGET_RICE_DIR/spicetify/Themes" ]; then
         mkdir -p "$CONFIG_BASE/spicetify/Themes"
         for theme_dir in "$TARGET_RICE_DIR/spicetify/Themes"/*; do
@@ -340,23 +376,20 @@ if [ -f "$TARGET_RICE_DIR/manifest.json" ]; then
             rm -f "/run/user/$UID/elephant/elephant.sock" 2>/dev/null || true
         fi
 
-        # If a UI bar service like waybar or qs is somehow still running, ensure it is terminated before spawning
-        if [[ "$bin" == "waybar" || "$bin" == "qs" ]] && pgrep -x "$bin" >/dev/null 2>&1; then
-            pkill -x "$bin" 2>/dev/null || true
-            if [ "$bin" = "waybar" ]; then
-                pkill -f "waybarCava.sh" 2>/dev/null || true
-                pkill -f "bar_cava_config" 2>/dev/null || true
-            fi
-            for _ in {1..20}; do
-                pgrep -x "$bin" >/dev/null 2>&1 || break
-                sleep 0.05
-            done
-            if pgrep -x "$bin" >/dev/null 2>&1; then
-                pkill -9 -x "$bin" 2>/dev/null || true
-            fi
+        # If a UI bar service is somehow still running, ensure it is terminated before spawning
+        if is_bar_service "$cmd"; then
+            kill_bar_services
         fi
 
-        if ! pgrep -x "$bin" >/dev/null 2>&1; then
+        is_running=false
+        if is_bar_service "$cmd"; then
+            # Bar services were just terminated above and must always be spawned fresh
+            is_running=false
+        elif pgrep -x "$bin" >/dev/null 2>&1; then
+            is_running=true
+        fi
+
+        if [ "$is_running" = false ]; then
             echo "Spawning service: $cmd"
             hypr_exec "$cmd"
             if [ "$bin" = "elephant" ]; then
