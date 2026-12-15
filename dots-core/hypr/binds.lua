@@ -12,7 +12,7 @@ mainMod = "SUPER"
 -- wm actions:
 hl.bind(mainMod .. " + C", hl.dsp.window.close())
 hl.bind(mainMod .. " + F1", hl.dsp.exit())
-hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen("fullscreen", "toggle"))
+hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen("toggle"))
 hl.bind(mainMod .. " + V", hl.dsp.window.float())
 
 -- programs:

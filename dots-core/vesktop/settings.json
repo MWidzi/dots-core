@@ -4,6 +4,6 @@
     "arRPC": true,
     "staticTitle": true,
     "tray": false,
-    "splashColor": "rgb(211, 198, 170)",
-    "splashBackground": "rgb(39, 46, 51)"
+    "splashColor": "rgb(178, 178, 178)",
+    "splashBackground": "rgb(52, 52, 52)"
 }
